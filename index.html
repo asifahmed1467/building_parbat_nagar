@@ -55,7 +55,7 @@ header>*{pointer-events:auto}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,12,10,.78) 0%,rgba(14,12,10,.35) 38%,rgba(14,12,10,0) 60%),linear-gradient(180deg,rgba(14,12,10,.45) 0%,rgba(14,12,10,0) 30%,rgba(14,12,10,0) 62%,rgba(14,12,10,.82) 100%)}
 .portrait .hero-shade{background:linear-gradient(180deg,rgba(14,12,10,.85) 0%,rgba(14,12,10,.35) 40%,rgba(14,12,10,0) 58%,rgba(14,12,10,.85) 100%)}
 .portrait .hero-img img{object-fit:contain;object-position:50% 62%}
-.hero-copy{position:absolute;left:clamp(20px,6vw,90px);right:clamp(20px,6vw,90px);top:max(15vh,90px);will-change:transform,opacity}
+.hero-copy{pointer-events:none;position:absolute;left:clamp(20px,6vw,90px);right:clamp(20px,6vw,90px);top:max(15vh,90px);will-change:transform,opacity}
 .eyebrow{font:500 .7rem var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
 .hero-copy h1{font:400 clamp(2.7rem,7.4vw,6.4rem)/.98 var(--serif);margin:.25em 0 .3em;text-shadow:0 2px 30px rgba(0,0,0,.35)}
 .hero-copy h1 em{font-style:italic;color:#f7e6c8}
@@ -75,7 +75,8 @@ header>*{pointer-events:auto}
     <div class="hero-copy" id="heroCopy">
       <div class="eyebrow">Level 8 of 11 · Residential tower</div>
       <h1>A home <em>above</em><br>the city.</h1>
-      <p>Four bedrooms, three bathrooms and three balconies across 1,250 square feet, finished in warm marble, walnut and soft linen. Scroll to walk through every room.</p>
+      <p>Four bedrooms, three bathrooms and three balconies across 1,250 square feet, finished in warm marble, walnut and soft linen. Scroll to see every room, or step inside.</p>
+      <button class="cta hero-cta" data-walk="p_entry">Start 3D walk</button>
     </div>
     <div class="stats" id="heroStats">
       <div>1,250<small>Square feet</small></div><div>4<small>Bedrooms</small></div><div>3<small>Bathrooms</small></div><div>3<small>Balconies</small></div><div>8<small>Floor</small></div>
@@ -109,6 +110,7 @@ header>*{pointer-events:auto}
       <div class="eyebrow">The layout</div>
       <h2>Every room,<br>exactly where it is.</h2>
       <p>Bedrooms wrap a central drawing and dining hall. The master suite and Bedroom 3 face the road to the south, each with its own balcony. Tap a room to go straight there.</p>
+      <button class="walkin" data-walk="p_hall" style="margin:0 0 6px">Step inside in 3D →</button>
       <div class="compass"><span><b>N</b> Bedrooms 2 &amp; 4</span><span><b>E</b> Lift &amp; entrance</span><span><b>S</b> Road</span></div>
     </div>
   </div>
@@ -140,6 +142,157 @@ header>*{pointer-events:auto}
 @media (max-width:640px){.mini{display:none}.card{bottom:max(22px,env(safe-area-inset-bottom))}.chips span{font-size:.64rem;padding:7px 9px}.card p{font-size:.86rem}.dots{right:10px;top:84px;transform:none;flex-direction:row}.dots i{width:22px;height:2px}}
 </style>
 <div id="chapters"></div>
+
+<!-- 3D WALK: 360° room-to-room walkthrough -->
+<style>
+#walkTeaser{position:relative;z-index:5;background:var(--bg);padding:clamp(80px,14vh,160px) clamp(16px,6vw,90px) 0}
+.teaser{position:relative;display:block;width:100%;aspect-ratio:21/9;min-height:300px;border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid var(--line);padding:0;background:#000;color:var(--ink);font:inherit;text-align:left}
+.teaser img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);transition:transform 6s ease}
+.teaser:hover img,.teaser:focus-visible img{transform:scale(1.02)}
+.teaser .in{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,12,10,.85),rgba(14,12,10,.2) 60%,transparent);display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,5vw,70px)}
+.teaser h2{font:400 clamp(2rem,5vw,4.2rem)/1 var(--serif);margin:.2em 0 .3em}
+.teaser p{color:#e8dccb;max-width:28em}
+.cta{display:inline-flex;align-items:center;gap:10px;margin-top:22px;background:var(--gold);color:#16130f;border-radius:999px;padding:13px 22px;font:500 .78rem var(--sans);letter-spacing:.18em;text-transform:uppercase;width:max-content;border:0;cursor:pointer}
+.cta::before{content:"";width:16px;height:16px;border:2px solid currentColor;border-radius:50%;box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 8px currentColor}
+.hero-cta{pointer-events:auto;margin-top:26px}
+.walkin{all:unset;cursor:pointer;margin-top:14px;display:inline-flex;gap:8px;align-items:center;font:500 .72rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--gold);padding-bottom:3px}
+#walk{position:fixed;inset:0;z-index:95;background:#000;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;touch-action:none;user-select:none;-webkit-user-select:none}
+#walk.open{opacity:1;visibility:visible}
+#walk canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#walk canvas:active{cursor:grabbing}
+.wbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,3vw,30px);background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);pointer-events:none}
+.wbar>*{pointer-events:auto}
+.wroom small{display:block;font:500 .62rem var(--sans);letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+.wroom b{font:400 clamp(1.4rem,3vw,2.2rem)/1.1 var(--serif)}
+.wbtn{background:rgba(14,12,10,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 16px;font:400 .74rem var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.wbtn.on{background:var(--gold);color:#16130f;border-color:var(--gold)}
+.wbottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px clamp(12px,3vw,30px) max(16px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.55),transparent);pointer-events:none}
+.wbottom>*{pointer-events:auto}
+#wmap{width:clamp(120px,16vw,200px);background:rgba(14,12,10,.6);border:1px solid var(--line);border-radius:10px;padding:6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#wmap svg{display:block;width:100%;height:auto}
+#wmap polygon{fill:rgba(243,236,225,.12);stroke:rgba(243,236,225,.4);stroke-width:5}
+#wmap circle{fill:rgba(243,236,225,.75);cursor:pointer}
+#wmap circle.on{fill:var(--gold)}
+#wmap .cone{fill:rgba(201,164,106,.45)}
+.hint{font:400 .7rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);transition:opacity .6s}
+.hs{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border:0;background:none;color:var(--ink);font:inherit;padding:0;will-change:transform}
+.hs i{width:46px;height:46px;border-radius:50%;background:rgba(14,12,10,.45);border:2px solid rgba(255,255,255,.9);display:grid;place-items:center;box-shadow:0 0 0 0 rgba(201,164,106,.6);animation:pulse 2.4s infinite;transition:background .2s,transform .2s}
+.hs i::after{content:"";width:12px;height:12px;border-top:3px solid #fff;border-left:3px solid #fff;transform:translateY(3px) rotate(45deg)}
+.hs:hover i,.hs:focus-visible i{background:var(--gold);transform:scale(1.1)}
+.hs span{font:500 .68rem var(--sans);letter-spacing:.14em;text-transform:uppercase;background:rgba(14,12,10,.7);padding:5px 9px;border-radius:999px;white-space:nowrap}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(201,164,106,.55)}70%{box-shadow:0 0 0 16px rgba(201,164,106,0)}100%{box-shadow:0 0 0 0 rgba(201,164,106,0)}}
+#wload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 .72rem var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--mute);opacity:0;transition:opacity .3s;pointer-events:none}
+#wload.on{opacity:1}
+@media (max-width:640px){#wmap{width:110px}.hint{display:none}.wbtn{padding:9px 12px;font-size:.66rem}}
+</style>
+<section id="walkTeaser">
+  <button class="teaser reveal" data-walk="p_entry" aria-label="Start the 3D walk-through">
+    <img loading="lazy" src="img/walk-poster.jpg" alt="">
+    <div class="in"><div class="eyebrow">3D walk-through</div><h2>Walk inside<br>the home.</h2><p>Stand in every room and look all around: floor, ceiling and every wall. Tap the arrows on the doors to walk from room to room, or let the auto walk show you.</p><span class="cta">Start the walk</span></div>
+  </button>
+</section>
+<div id="walk" role="dialog" aria-modal="true" aria-label="3D walk-through">
+  <div id="wstage"></div>
+  <div id="whs"></div>
+  <div id="wload">Loading room…</div>
+  <div class="wbar"><div class="wroom" aria-live="polite"><small>You are in</small><b id="wname">Entrance</b></div><div style="display:flex;gap:8px"><button class="wbtn" id="wauto">▶ Auto walk</button><button class="wbtn" id="wclose" aria-label="Close walk-through">✕</button></div></div>
+  <div class="wbottom"><div class="hint" id="whint">Drag to look around · Tap arrows to walk</div><div id="wmap"></div></div>
+</div>
+<script>
+(()=>{
+const N={
+ p_entry:{v:-90,n:'Entrance',x:1045,y:962,l:[['p_hall',895,930]]},
+ p_hall:{n:'Drawing & Dining',x:895,y:930,l:[['p_entry',1060,962],['p_kitchen',720,980],['p_bed2',760,824],['p_cbath',830,795],['p_bed4',912,795],['p_master',882,1070],['p_bed3',1020,1050]]},
+ p_kitchen:{v:-45,n:'Kitchen',x:610,y:955,l:[['p_hall',720,980]]},
+ p_cbath:{v:0,n:'Common Bath',x:815,y:745,l:[['p_hall',830,795]]},
+ p_bed4:{v:-20,n:'Bedroom 4',x:955,y:750,l:[['p_hall',912,795]]},
+ p_bed2:{v:-115,n:'Bedroom 2',x:690,y:705,l:[['p_hall',760,824],['p_bath2',635,645],['p_balnw',540,645]]},
+ p_bath2:{v:-90,n:'Bath 2',x:665,y:615,l:[['p_bed2',635,645]]},
+ p_balnw:{v:-70,n:'North-west Balcony',x:510,y:612,l:[['p_bed2',540,645]]},
+ p_master:{v:-115,n:'Master Bedroom',x:840,y:1170,l:[['p_hall',882,1070],['p_mbath',682,1095],['p_bals',910,1265]]},
+ p_mbath:{v:-45,n:'Master Bath',x:628,y:1072,l:[['p_master',682,1095]]},
+ p_bals:{v:-90,n:'Road-side Balcony',x:760,y:1293,l:[['p_master',910,1265]]},
+ p_bed3:{v:70,n:'Bedroom 3',x:1050,y:1160,l:[['p_hall',1020,1050],['p_balse',1017,1255]]},
+ p_balse:{v:90,n:'South-east Balcony',x:1110,y:1283,l:[['p_bed3',1017,1255]]}};
+const TOUR=['p_entry','p_hall','p_kitchen','p_hall','p_cbath','p_hall','p_bed4','p_hall','p_bed2','p_bath2','p_bed2','p_balnw','p_bed2','p_hall','p_master','p_mbath','p_master','p_bals','p_master','p_hall','p_bed3','p_balse'];
+const F=19.3,EYE=5.2,D2R=Math.PI/180;const BF=()=>innerWidth<innerHeight?100:75;
+const W=document.getElementById('walk'),stage=document.getElementById('wstage'),hsBox=document.getElementById('whs'),wname=document.getElementById('wname'),wload=document.getElementById('wload'),autoBtn=document.getElementById('wauto'),hint=document.getElementById('whint');
+let THREEready=null,rd,scene,cam,mat,cur=null,yaw=-90,pitch=0,fov=75,busy=false,auto=false,tourI=0,seen=new Set(),last=0,vy=0,vp=0,drag=null,idleT=0;
+const cache=new Map();
+function loadThree(){if(THREEready)return THREEready;THREEready=new Promise((res,rej)=>{if(window.THREE)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});return THREEready}
+function tex(id){if(cache.has(id))return cache.get(id);const p=new Promise((res,rej)=>{new THREE.TextureLoader().load(`img/pano/${id}.jpg`,t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;res(t)},undefined,rej)});cache.set(id,p);
+ if(cache.size>9){for(const k of cache.keys()){if(k!==id&&k!==cur&&cache.size>9){cache.get(k).then(t=>t.dispose());cache.delete(k)}}}return p}
+const VS=`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const FS=`precision highp float;varying vec3 vD;uniform sampler2D tA,tB;uniform float mixv,kA,kB;uniform vec3 fw;
+vec3 warp(vec3 d,float k){float c=clamp(dot(d,fw),-1.,1.);float a=acos(c);if(a<1e-4)return d;float s=min(a/k,3.1);return normalize((sin(a-s)*fw+sin(s)*d)/sin(a));}
+vec4 smp(sampler2D t,vec3 d){d=normalize(d);float u=.5+atan(d.x,-d.z)/6.2831853;float v=.5+asin(clamp(d.y,-1.,1.))/3.14159265;return texture2D(t,vec2(u,v));}
+void main(){vec3 d=normalize(vD);vec4 a=smp(tA,warp(d,kA));vec4 b=smp(tB,warp(d,kB));gl_FragColor=mix(a,b,mixv);}`;
+function init(){
+ rd=new THREE.WebGLRenderer({antialias:false});rd.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(rd.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(fov,1,.1,100);
+ mat=new THREE.ShaderMaterial({uniforms:{tA:{value:null},tB:{value:null},mixv:{value:0},kA:{value:1},kB:{value:1},fw:{value:new THREE.Vector3(0,0,-1)}},vertexShader:VS,fragmentShader:FS,side:THREE.BackSide,depthWrite:false});
+ scene.add(new THREE.Mesh(new THREE.SphereGeometry(10,64,48),mat));
+ const c=rd.domElement;
+ c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,t:performance.now()};c.setPointerCapture(e.pointerId);stopAuto();vy=vp=0;idleT=0});
+ c.addEventListener('pointermove',e=>{if(!drag)return;const k=fov/innerHeight*1.1;const dx=(e.clientX-drag.x)*k,dy=(e.clientY-drag.y)*k;yaw-=dx;pitch=Math.max(-85,Math.min(85,pitch+dy));const dt=Math.max(8,performance.now()-drag.t);vy=-dx/dt*16;vp=dy/dt*16;drag.x=e.clientX;drag.y=e.clientY;drag.t=performance.now();hint.style.opacity=0});
+ const up=()=>drag=null;c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ c.addEventListener('wheel',e=>{e.preventDefault();fov=Math.max(40,Math.min(110,fov+e.deltaY*.04))},{passive:false});
+ let pd=0;c.addEventListener('touchmove',e=>{if(e.touches.length==2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pd)fov=Math.max(40,Math.min(110,fov-(d-pd)*.12));pd=d;drag=null}},{passive:true});c.addEventListener('touchend',()=>pd=0);
+ addEventListener('resize',size);size();buildMap();requestAnimationFrame(loop)}
+function size(){if(!rd)return;rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function dirOf(yd,pd){const y=yd*D2R,p=pd*D2R;return new THREE.Vector3(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p))}
+function headTo(id,x,y,h=1){const n=N[id],dx=(x-n.x)/F,dz=(y-n.y)/F,dist=Math.hypot(dx,dz);return{yaw:Math.atan2(dx,-dz)/D2R,pitch:Math.max(-40,Math.atan2(h-EYE,dist)/D2R)}}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(ms,fn){return new Promise(r=>{const t0=performance.now();const st=()=>{const t=Math.min(1,(performance.now()-t0)/ms);fn(ease(t),t);t<1?requestAnimationFrame(st):r()};st()})}
+const angd=(a,b)=>((b-a+540)%360)-180;
+async function turnTo(ty,tp,ms){const y0=yaw,p0=pitch,f0=fov,dy=angd(y0,ty);ms=ms||Math.max(350,Math.abs(dy)*7);await tween(ms,e=>{yaw=y0+dy*e;pitch=p0+(tp-p0)*e;fov=f0+(BF()-f0)*e})}
+function setRoom(id){cur=id;wname.textContent=N[id].n;buildHS();drawMap();N[id].l.forEach(([t])=>tex(t))}
+async function go(id,via){if(busy||id===cur)return;busy=true;hsBox.style.opacity=0;
+ const n=N[cur];const [vx,vy2]=via||[N[id].x,N[id].y];const h=headTo(cur,vx,vy2);
+ const tp=tex(id);let loaded=false;tp.then(()=>loaded=true);
+ await turnTo(h.yaw,0);
+ if(!loaded){wload.classList.add('on');await tp;wload.classList.remove('on')}
+ mat.uniforms.tB.value=await tp;mat.uniforms.fw.value.copy(dirOf(h.yaw,0));
+ const dist=Math.hypot(N[id].x-n.x,N[id].y-n.y)/F,k=Math.min(2.6,1+dist*.16);
+ await tween(1500,(e,t)=>{mat.uniforms.kA.value=1+(k-1)*e;mat.uniforms.kB.value=1/k+(1-1/k)*e;mat.uniforms.mixv.value=Math.min(1,Math.max(0,(t-.25)/.5))});
+ mat.uniforms.tA.value=mat.uniforms.tB.value;mat.uniforms.mixv.value=0;mat.uniforms.kA.value=mat.uniforms.kB.value=1;
+ setRoom(id);hsBox.style.opacity=1;
+ if(N[id].v!==undefined&&Math.abs(angd(yaw,N[id].v))>35&&!(auto&&seen.has(id)))await tween(1300,(e=>{const y0=yaw,dy=angd(y0,N[id].v);return e=>{yaw=y0+dy*e}})());
+ busy=false}
+function buildHS(){hsBox.innerHTML='';N[cur].l.forEach(([t,x,y])=>{const b=document.createElement('button');b.className='hs';b.innerHTML=`<i></i><span>${N[t].n}</span>`;b.onclick=()=>{stopAuto();go(t,[x,y])};b._d=null;b._h=headTo(cur,x,y,1.2);hsBox.appendChild(b)})}
+const V3=()=>new THREE.Vector3();const tmp=[];
+function placeHS(){const W2=innerWidth,H2=innerHeight;[...hsBox.children].forEach(b=>{const d=dirOf(b._h.yaw,b._h.pitch).multiplyScalar(5);d.project(cam);const vis=d.z<1&&Math.abs(d.x)<1.2&&Math.abs(d.y)<1.2;b.style.display=vis?'flex':'none';if(vis)b.style.transform=`translate(-50%,-50%) translate(${(d.x+1)/2*W2}px,${(1-d.y)/2*H2}px)`})}
+const ROOMS={living:[[760,795],[1075,795],[1075,1050],[975,1050],[975,1070],[720,1070],[720,850],[760,850]],kitchen:[[490,850],[720,850],[720,1035],[490,1035]],master:[[545,1095],[720,1095],[720,1070],[955,1070],[955,1265],[545,1265]],mbath:[[525,1035],[720,1035],[720,1095],[525,1095]],bals:[[565,1265],[955,1265],[955,1320],[565,1320]],bed2:[[440,645],[760,645],[760,850],[440,850]],bath2:[[590,550],[730,550],[730,645],[590,645]],balnw:[[430,570],[590,570],[590,645],[430,645]],bed3:[[975,1050],[1250,1050],[1250,1255],[975,1255]],balse:[[975,1255],[1255,1255],[1255,1310],[975,1310]],bed4:[[870,590],[1065,590],[1065,795],[870,795]],cbath:[[760,600],[870,600],[870,795],[760,795]]};
+let cone;
+function buildMap(){const m=document.getElementById('wmap');m.innerHTML=`<svg viewBox="420 535 850 800" aria-label="Floor plan: tap a dot to go there">${Object.values(ROOMS).map(p=>`<polygon points="${p.map(q=>q.join(',')).join(' ')}"/>`).join('')}<path class="cone" d="M0 0 L-60 -150 A162 162 0 0 1 60 -150 Z"/>${Object.entries(N).map(([k,n])=>`<circle data-n="${k}" cx="${n.x}" cy="${n.y}" r="17"><title>${n.n}</title></circle>`).join('')}</svg>`;
+ cone=m.querySelector('.cone');m.querySelectorAll('circle').forEach(c=>c.onclick=()=>{stopAuto();const id=c.dataset.n;const l=N[cur].l.find(q=>q[0]===id);go(id,l?[l[1],l[2]]:null)})}
+function drawMap(){document.querySelectorAll('#wmap circle').forEach(c=>c.classList.toggle('on',c.dataset.n===cur))}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(!drag&&!busy){yaw+=vy;pitch=Math.max(-85,Math.min(85,pitch+vp));vy*=.92;vp*=.92;idleT+=dt;if(!auto&&idleT>6)yaw+=dt*2.2}
+ cam.fov=fov;cam.updateProjectionMatrix();const d=dirOf(yaw,pitch);cam.lookAt(d);
+ if(cone&&cur){cone.setAttribute('transform',`translate(${N[cur].x} ${N[cur].y}) rotate(${yaw})`)}
+ placeHS();rd.render(scene,cam);if(W.classList.contains('open'))requestAnimationFrame(loop);else running=false}
+let running=false;
+function stopAuto(){auto=false;autoBtn.classList.remove('on');autoBtn.textContent='▶ Auto walk'}
+async function runAuto(){auto=true;autoBtn.classList.add('on');autoBtn.textContent='❚❚ Pause';
+ let i=TOUR.indexOf(cur);if(i<0||i>=TOUR.length-1)i=0;if(cur!==TOUR[i]){await go(TOUR[i]);}
+ while(auto){const id=TOUR[i];if(!seen.has(id)){seen.add(id);const y0=yaw;await tween(6500,e=>{if(auto)yaw=y0+200*e});if(!auto)break}
+  i++;if(i>=TOUR.length){stopAuto();break}
+  const l=N[cur].l.find(q=>q[0]===TOUR[i]);await go(TOUR[i],l?[l[1],l[2]]:null);await new Promise(r=>setTimeout(r,400))}}
+autoBtn.onclick=()=>auto?stopAuto():runAuto();
+async function open(id){W.classList.add('open');document.getElementById('menu').classList.remove('open');document.body.style.overflow='hidden';
+ try{await loadThree();if(!rd)init();const t=await tex(id);mat.uniforms.tA.value=t;
+  const l0=N[id].l[0];yaw=N[id].v!==undefined?N[id].v:headTo(id,l0[1],l0[2]).yaw+180;pitch=0;fov=BF();setRoom(id);
+  if(!running){running=true;last=performance.now();requestAnimationFrame(loop)}document.getElementById('wclose').focus()}
+ catch(e){wload.textContent='The 3D walk could not load. Please check your connection.';wload.classList.add('on')}}
+function close(){stopAuto();W.classList.remove('open');document.body.style.overflow=''}
+document.getElementById('wclose').onclick=close;
+addEventListener('keydown',e=>{if(!W.classList.contains('open'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')yaw-=8;if(e.key==='ArrowRight')yaw+=8;if(e.key==='ArrowUp')pitch=Math.min(85,pitch+6);if(e.key==='ArrowDown')pitch=Math.max(-85,pitch-6)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-walk]');if(b){e.preventDefault();e.stopPropagation();open(b.dataset.walk)}},true);
+window.__walk={open,go,state:()=>({cur,yaw,pitch,busy})};
+if(location.hash==='#walk')open('p_entry');
+})();
+</script>
 
 <!-- FINISHES -->
 <style>
@@ -217,16 +370,16 @@ const ROOMS={ /* plan polygons in sketch units (x east, y south) */
  bed4:[[870,590],[1065,590],[1065,795],[870,795]],
  cbath:[[760,600],[870,600],[870,795],[760,795]]};
 const CH=[
- {id:'entrance',room:'living',name:'Entrance & Dining',shots:[['entrance','From the front door']],text:'Step in beside the lift to a bright hall: marble-look floor, a fluted walnut TV wall straight ahead, and a six-seat dining table under soft brass pendants.',chips:['24×24" marble-look porcelain','Solid walnut-finish main door','Shoe cabinet & mirror','Tray ceiling with LED cove']},
- {id:'drawing',room:'living',name:'Drawing Room',shots:[['Drawing_room','Lounge corner']],text:'A curved olive velvet sofa, marble coffee tables and a soft wool rug make a quiet place to sit, with warm light washing down from the hidden ceiling cove.',chips:['Velvet sofa','Marble coffee tables','Recessed downlights','Warm ivory walls']},
- {id:'kitchen',room:'kitchen',name:'Kitchen',shots:[['kitchen','L-shaped kitchen']],text:'An L-shaped kitchen with black granite counters, white lacquer base units and oak wall cabinets. The sink sits under the window; the hob and chimney hood face you as you enter.',chips:['Black granite counter','Chimney hood & built-in hob','Ceramic backsplash','Under-cabinet lighting','Anti-slip floor tiles']},
- {id:'master',room:'master',name:'Master Bedroom',shots:[['master1','Bed wall'],['master2','Window lounge']],text:'The largest room, facing the road. A king bed with upholstered headboard, full-height wardrobe, dresser with lit mirror and a reading chair by the window. A sliding glass door opens to the long south balcony.',chips:['King bed','Full-height wardrobe','Thai aluminium windows','Blackout porda + sheer','Road-side balcony']},
- {id:'mbath',room:'mbath',name:'Master Bath',shots:[['mbath','Attached bath']],text:'Frameless glass shower, a walnut vanity with marble top and a backlit mirror. Wall tiles run to 7½ feet for easy cleaning.',chips:['Glass shower screen','LED mirror','Marble-top vanity','Anti-slip floor']},
- {id:'bed2',room:'bed2',name:'Bedroom Two',shots:[['bed2','Sage & sand']],text:'A calm sage and sand room with a queen bed, sliding wardrobe and a study desk under the west window. It has its own bathroom and a private north-west balcony.',chips:['Queen bed','Sliding wardrobe','Study corner','Attached bath','Private balcony']},
- {id:'bath2',room:'bath2',name:'Bath Two',shots:[['bath2','Attached bath']],text:'Bedroom Two\'s attached bath: glass shower, vanity with lit mirror and light marble-look tiles.',chips:['Glass shower','Lit mirror','Wall tiles to 7½ ft']},
- {id:'bed3',room:'bed3',name:'Bedroom Three',shots:[['bed3','Lavender room']],text:'Soft lavender and white, with a queen bed, wardrobe, study table and a sliding door to the south-east balcony.',chips:['Queen bed','Wardrobe','Study table','Balcony access']},
- {id:'bed4',room:'bed4',name:'Bedroom Four',shots:[['bed4','Guest room & study']],text:'Two windows make this a bright guest room or study: a bed, desk, book shelf and calm blue porda.',chips:['Two windows','Study desk','Book shelf','Guest or kids\' room']},
- {id:'cbath',room:'cbath',name:'Common Bath',shots:[['cbath','Shared bath']],text:'Off the dining hall for guests and family: a glass shower partition, walnut vanity and fresh marble-look tiles.',chips:['Glass partition','Vanity & mirror','Ventilation window']}];
+ {id:'entrance',walk:'p_entry',room:'living',name:'Entrance & Dining',shots:[['entrance','From the front door']],text:'Step in beside the lift to a bright hall: marble-look floor, a fluted walnut TV wall straight ahead, and a six-seat dining table under soft brass pendants.',chips:['24×24" marble-look porcelain','Solid walnut-finish main door','Shoe cabinet & mirror','Tray ceiling with LED cove']},
+ {id:'drawing',walk:'p_hall',room:'living',name:'Drawing Room',shots:[['Drawing_room','Lounge corner']],text:'A curved olive velvet sofa, marble coffee tables and a soft wool rug make a quiet place to sit, with warm light washing down from the hidden ceiling cove.',chips:['Velvet sofa','Marble coffee tables','Recessed downlights','Warm ivory walls']},
+ {id:'kitchen',walk:'p_kitchen',room:'kitchen',name:'Kitchen',shots:[['kitchen','L-shaped kitchen']],text:'An L-shaped kitchen with black granite counters, white lacquer base units and oak wall cabinets. The sink sits under the window; the hob and chimney hood face you as you enter.',chips:['Black granite counter','Chimney hood & built-in hob','Ceramic backsplash','Under-cabinet lighting','Anti-slip floor tiles']},
+ {id:'master',walk:'p_master',room:'master',name:'Master Bedroom',shots:[['master1','Bed wall'],['master2','Window lounge']],text:'The largest room, facing the road. A king bed with upholstered headboard, full-height wardrobe, dresser with lit mirror and a reading chair by the window. A sliding glass door opens to the long south balcony.',chips:['King bed','Full-height wardrobe','Thai aluminium windows','Blackout porda + sheer','Road-side balcony']},
+ {id:'mbath',walk:'p_mbath',room:'mbath',name:'Master Bath',shots:[['mbath','Attached bath']],text:'Frameless glass shower, a walnut vanity with marble top and a backlit mirror. Wall tiles run to 7½ feet for easy cleaning.',chips:['Glass shower screen','LED mirror','Marble-top vanity','Anti-slip floor']},
+ {id:'bed2',walk:'p_bed2',room:'bed2',name:'Bedroom Two',shots:[['bed2','Sage & sand']],text:'A calm sage and sand room with a queen bed, sliding wardrobe and a study desk under the west window. It has its own bathroom and a private north-west balcony.',chips:['Queen bed','Sliding wardrobe','Study corner','Attached bath','Private balcony']},
+ {id:'bath2',walk:'p_bath2',room:'bath2',name:'Bath Two',shots:[['bath2','Attached bath']],text:'Bedroom Two\'s attached bath: glass shower, vanity with lit mirror and light marble-look tiles.',chips:['Glass shower','Lit mirror','Wall tiles to 7½ ft']},
+ {id:'bed3',walk:'p_bed3',room:'bed3',name:'Bedroom Three',shots:[['bed3','Lavender room']],text:'Soft lavender and white, with a queen bed, wardrobe, study table and a sliding door to the south-east balcony.',chips:['Queen bed','Wardrobe','Study table','Balcony access']},
+ {id:'bed4',walk:'p_bed4',room:'bed4',name:'Bedroom Four',shots:[['bed4','Guest room & study']],text:'Two windows make this a bright guest room or study: a bed, desk, book shelf and calm blue porda.',chips:['Two windows','Study desk','Book shelf','Guest or kids\' room']},
+ {id:'cbath',walk:'p_cbath',room:'cbath',name:'Common Bath',shots:[['cbath','Shared bath']],text:'Off the dining hall for guests and family: a glass shower partition, walnut vanity and fresh marble-look tiles.',chips:['Glass partition','Vanity & mirror','Ventilation window']}];
 const PINS=[['Drawing & Dining','entrance',900,930],['Kitchen','kitchen',605,945],['Master Bedroom','master',760,1180],['Master Bath','mbath',620,1065],['Balcony','master',760,1295],['Bedroom 2','bed2',600,760],['Bath 2','bath2',660,598],['Bedroom 3','bed3',1112,1150],['Bedroom 4','bed4',968,700],['Common Bath','cbath',815,700],['Entrance','entrance',1110,962]];
 const SW=[['Marble-look porcelain','Living, dining · 24×24"','linear-gradient(135deg,#ece7df 0%,#e4ddd2 40%,#cfc5b6 46%,#e9e3da 52%,#f1ece5 100%)'],
  ['Walnut veneer','Doors, TV wall, vanities','repeating-linear-gradient(92deg,#5a3a24 0 3px,#6d4a30 3px 9px,#4d311f 9px 11px,#7a5234 11px 18px)'],
@@ -253,13 +406,13 @@ CH.forEach((c,i)=>{
  const s=document.createElement('section');s.className='chapter';s.id=c.id;s.style.zIndex=10+i;s.style.height=(c.shots.length*1.3+2)*100+'vh';
  s.innerHTML=`<div class="frame"><div class="shots">${c.shots.map(([n,alt],k)=>`<div class="shot"><img ${i<2&&k==0?'':'loading="lazy"'} src="${src(n)}" srcset="${src(n,1)} 900w, ${src(n)} 1440w" sizes="(orientation:portrait) 160vh, 100vw" alt="${c.name}: ${alt}"></div>`).join('')}</div>
  <div class="veil"></div><div class="dim"></div>
- <div class="card"><div class="num">${String(i+1).padStart(2,'0')} / ${String(CH.length).padStart(2,'0')}</div><h2>${c.name}</h2><p>${c.text}</p><div class="chips">${c.chips.map(t=>`<span>${t}</span>`).join('')}</div></div>
+ <div class="card"><div class="num">${String(i+1).padStart(2,'0')} / ${String(CH.length).padStart(2,'0')}</div><h2>${c.name}</h2><p>${c.text}</p><div class="chips">${c.chips.map(t=>`<span>${t}</span>`).join('')}</div>${c.walk?`<button class="walkin" data-walk="${c.walk}">Walk in 360° →</button>`:''}</div>
  ${c.shots.length>1?`<div class="dots">${c.shots.map(()=>'<i></i>').join('')}</div>`:''}
  <div class="mini">${miniSVG(c.room)}<small>You are here</small></div></div>`;
  wrap.appendChild(s);
  menu.insertAdjacentHTML('beforeend',`<a href="#${c.id}" data-go="${c.id}"><span>${String(i+1).padStart(2,'0')}</span>${c.name}</a><br>`);
 });
-menu.insertAdjacentHTML('afterbegin','<a href="#plan" data-go="plan"><span>00</span>Floor plan</a><br>');
+menu.insertAdjacentHTML('afterbegin','<a href="#walk" data-walk="p_entry"><span>3D</span>Walk-through</a><br><a href="#plan" data-go="plan"><span>00</span>Floor plan</a><br>');
 menu.insertAdjacentHTML('beforeend','<a href="#gallery" data-go="gallery"><span>✦</span>Gallery</a>');
 
 /* swatches + gallery */

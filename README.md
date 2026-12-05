@@ -1,6 +1,6 @@
 # Level 8 Residence: interior walkthrough
 
-A scroll-animated website showing the finished interior of a 1,250 sq ft, 4-bedroom flat on the 8th floor.
+A scroll-animated website showing the finished interior of a 1,250 sq ft, 4-bedroom flat on the 8th floor, with a 360° walk-through of all 13 rooms (`img/pano/`).
 
 ## Put it on GitHub Pages
 1. Create a new public repository on GitHub and upload everything in this folder (`index.html`, `img/`, this README).
